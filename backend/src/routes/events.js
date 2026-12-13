@@ -1,7 +1,7 @@
 const { Router } = require('express');
 const { requireAdmin } = require('../middleware/auth');
 
-function eventRoutes(events) {
+function eventRoutes(events, bookings) {
   const router = Router();
   router.get('/', (req, res) => res.json(events.listUpcoming()));
   router.get('/search', (req, res) => res.json(events.search(req.query)));
@@ -11,6 +11,9 @@ function eventRoutes(events) {
     events.remove(req.params.id);
     res.status(204).end();
   });
+  router.post('/:id/add-seats', requireAdmin, (req, res) => res.json(events.addSeats(req.params.id, req.body)));
+  router.post('/:id/book', (req, res) =>
+    res.status(201).json(bookings.book(req.user.id, req.params.id, req.body)));
   return router;
 }
 

@@ -74,7 +74,20 @@ function createEventService({ db, now }) {
     },
 
     remove(id) {
-      db.prepare('DELETE FROM events WHERE id = ?').run(findRow(id).id);
+      const event = findRow(id);
+      // Booking records are history, so their event must not disappear.
+      if (db.prepare('SELECT 1 FROM bookings WHERE event_id = ?').get(event.id)) {
+        throw new HttpError(409, 'Event has bookings and cannot be deleted');
+      }
+      db.prepare('DELETE FROM events WHERE id = ?').run(event.id);
+    },
+
+    addSeats(id, body = {}) {
+      const event = findRow(id);
+      const seats = v.requireInteger(body.seats, 'seats', 1);
+      v.requireInteger(event.seats_available + seats, 'total seats', 0);
+      db.prepare('UPDATE events SET seats_available = seats_available + ? WHERE id = ?').run(seats, event.id);
+      return toEvent(findRow(event.id));
     },
   };
 }
