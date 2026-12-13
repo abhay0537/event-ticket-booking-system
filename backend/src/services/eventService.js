@@ -1,5 +1,6 @@
 const { HttpError } = require('../errors');
 const v = require('../validation');
+const { buildFilters } = require('./searchFilters');
 
 const toEvent = (row) => ({
   id: row.id,
@@ -50,8 +51,14 @@ function createEventService({ db, now }) {
     },
 
     listUpcoming() {
-      return db.prepare('SELECT * FROM events WHERE starts_at > ? ORDER BY starts_at, id')
-        .all(now().toISOString())
+      return this.search({});
+    },
+
+    search(query) {
+      const { clauses, values } = buildFilters(query);
+      const where = ['starts_at > ?', ...clauses].join(' AND ');
+      return db.prepare(`SELECT * FROM events WHERE ${where} ORDER BY starts_at, id`)
+        .all(now().toISOString(), ...values)
         .map(toEvent);
     },
 
